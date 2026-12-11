@@ -296,7 +296,7 @@ layout.addView(status);
     }
 
     private void startListening() {
-        if (listening || busy || isDestroyed()) return;
+        if (listening || busy || isDestroyed() || !continuousMode || !hasWindowFocus()) return;
 
         if (neuralVoice != null) neuralVoice.stop();
         if (voice != null) voice.stop();
@@ -309,12 +309,20 @@ layout.addView(status);
                 listening = false;
                 if (!continuousMode || isDestroyed()) return;
                 if (text.isEmpty()) {
-                    useWhisper = false;
-                    status.setText("Whisper unavailable or no speech; using Android recognition.");
-                    startListening();
+                    if (++micRetries <= 3 && hasWindowFocus()) {
+                        status.setText("No speech detected - listening again...");
+                        new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                            if (continuousMode && hasWindowFocus()) startListening();
+                        }, 350);
+                    } else {
+                        continuousMode = false;
+                        reactor.setState("standby");
+                        status.setText("No speech detected. Press Activate Jarvis to retry.");
+                    }
                     return;
                 }
                 ArrayList<String> results = new ArrayList<>();
+                micRetries = 0;
                 results.add(text);
                 Intent data = new Intent();
                 data.putStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS, results);
@@ -702,9 +710,7 @@ layout.addView(status);
                 return;
             }
 
-            if (command.equalsIgnoreCase("stop") ||
-                command.equalsIgnoreCase("jarvis stop") ||
-                command.equalsIgnoreCase("stop listening")) {
+            if (normalized.matches("(jarvis )?(stop|stop listening)")) {
                 continuousMode = false;
                 if (reactor != null) reactor.setState("standby");
                 if (neuralVoice != null) neuralVoice.stop();
