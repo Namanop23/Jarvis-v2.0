@@ -97,6 +97,15 @@ layout.addView(status);
         Button background = new Button(this);
         background.setText("START BACKGROUND JARVIS");
         layout.addView(background);
+        Button guardian = new Button(this);
+        guardian.setText("VERIFY DEVICE OWNER");
+        layout.addView(guardian);
+        guardian.setOnClickListener(v -> {
+            android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+            Intent auth = km.createConfirmDeviceCredentialIntent("JARVIS Guardian", "Verify your identity");
+            if (auth != null) startActivityForResult(auth, 401);
+            else status.setText("Set a secure screen lock in Android settings first.");
+        });
         background.setOnClickListener(v -> {
             if (busy || !modelReady) { status.setText("Wait for AI model to load."); return; }
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -455,6 +464,7 @@ layout.addView(status);
         int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 401) { status.setText(resultCode == RESULT_OK ? "Device credential verified" : "Verification cancelled"); return; }
 
         if (resultCode != RESULT_OK || data == null) {
             continuousMode = false;
