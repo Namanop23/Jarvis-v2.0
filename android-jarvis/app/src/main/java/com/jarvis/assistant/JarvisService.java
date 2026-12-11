@@ -37,7 +37,7 @@ public class JarvisService extends Service {
  private Notification notification(String status){
  PendingIntent open=PendingIntent.getActivity(this,1,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
  PendingIntent stop=PendingIntent.getService(this,2,new Intent(this,JarvisService.class).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE);
- return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("JARVIS").setContentText(status).setContentIntent(open).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop microphone",stop).build();
+ return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("JARVIS").setContentText(status).setContentIntent(open).setVisibility(Notification.VISIBILITY_SECRET).setOngoing(true).addAction(android.R.drawable.ic_menu_close_clear_cancel,"Stop microphone",stop).build();
  }
  private void state(String s){if(active)getSystemService(NotificationManager.class).notify(51,notification(s));}
  @Override public int onStartCommand(Intent i,int flags,int id){
@@ -61,7 +61,7 @@ public class JarvisService extends Service {
  hearing.start(t->{if(!active)return;String q=t.trim();if(q.isEmpty()){awake=false;state("No speech recognized; retrying");main.postDelayed(()->listen(),1000);return;}
  if(!awake){
  java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)\\b(?:jar[\\s.\\-]*v[\\s.\\-]*(?:is|es|ice)|j[\\s.\\-]*a[\\s.\\-]*r[\\s.\\-]*v[\\s.\\-]*i[\\s.\\-]*s)\\b").matcher(q);
- if(!m.find()){state("Wake phrase not matched; listening again");main.postDelayed(()->listen(),1200);return;}
+ if(!m.find()){state("Heard: "+q.substring(0,Math.min(q.length(),100)));main.postDelayed(()->listen(),5000);return;}
  awake=true;q=q.substring(m.end()).replaceFirst("^[\\s,.:!?-]+","").trim();if(q.isEmpty()){speak("At your service, sir.");return;}
  }
  handle(q);
