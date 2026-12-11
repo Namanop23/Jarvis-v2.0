@@ -25,7 +25,7 @@
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:allowBackup="false">
 
-        <service android:name=".JarvisService" android:exported="false" android:foregroundServiceType="microphone"/>
+        <service android:name=".JarvisService" android:process=":assistant" android:exported="false" android:foregroundServiceType="microphone"/>
         <activity
             android:name=".MainActivity"
             android:exported="true">
