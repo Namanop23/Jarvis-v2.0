@@ -69,7 +69,17 @@ public class JarvisService extends Service {
  }
  private void speak(String s){
  if(!active)return;
- state("Speaking");voice.speak(s,()->listen(),()->{if(!active)return;if(fallbackReady){if(fallback.speak(s,TextToSpeech.QUEUE_FLUSH,null,"reply")==TextToSpeech.ERROR)listen();}else listen();});
+ state("Speaking");
+ voice.speak(s,()->listen(),()->speakFallback(s,0));
+ }
+ private void speakFallback(String text,int attempt){
+ if(!active)return;
+ if(!fallbackReady){
+  if(attempt<20){main.postDelayed(()->speakFallback(text,attempt+1),250);return;}
+  state("Voice engine unavailable");main.postDelayed(()->listen(),1000);return;
+ }
+ int result=fallback.speak(text,TextToSpeech.QUEUE_FLUSH,null,"jarvis_reply");
+ if(result==TextToSpeech.ERROR){state("System speech failed");main.postDelayed(()->listen(),1000);}
  }
  private void handle(String q){
  String n=q.toLowerCase(Locale.ROOT).replaceAll("[.!?]+$","").trim();
