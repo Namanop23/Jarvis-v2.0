@@ -1,0 +1,23 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.jarvis.assistant'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.jarvis.assistant'
+        minSdk 26
+        targetSdk 35
+        versionCode 4
+        versionName "3.0"
+    }
+}
+
+dependencies {
+    implementation files('libs/sherpa-onnx.aar')
+}
+
+dependencies {
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
+}
