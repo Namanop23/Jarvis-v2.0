@@ -40,8 +40,8 @@ Java_com_jarvis_assistant_LocalAI_loadModel(
     auto cp = llama_context_default_params();
     cp.n_ctx = 2048;
     cp.n_batch = 1536;
-    cp.n_threads = 4;
-    cp.n_threads_batch = 4;
+    cp.n_threads = 6;
+    cp.n_threads_batch = 6;
 
     ctx = llama_init_from_model(model, cp);
 
@@ -71,7 +71,7 @@ Java_com_jarvis_assistant_LocalAI_generate(
         "You were configured by the owner of this device. "
         "Use previous conversation context when available. "
         "Never invent facts or capabilities. "
-        "Answer the actual question directly. "
+        "Answer directly in one or two sentences unless detail is requested. Do not repeat facts or add unsolicited follow-up questions. "
         "Do not introduce unrelated subjects. "
         "Do not claim historical knowledge is current. "
         "If unsure, acknowledge uncertainty. "
@@ -119,7 +119,7 @@ Java_com_jarvis_assistant_LocalAI_generate(
 
     std::string answer;
 
-    for (int i = 0; i < 256; i++) {
+    for (int i = 0; i < 128; i++) {
 
         llama_token token =
             llama_sampler_sample(sampler, ctx, -1);
