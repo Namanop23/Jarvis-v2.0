@@ -2,6 +2,13 @@ package com.jarvis.assistant;
 public class JarvisSessionService extends android.service.voice.VoiceInteractionSessionService {
  @Override public android.service.voice.VoiceInteractionSession onNewSession(android.os.Bundle args) {
  return new android.service.voice.VoiceInteractionSession(this) {
+ @Override public void onShow(android.os.Bundle args,int flags) {
+ super.onShow(args,flags);
+ if(getContext().checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED){
+ try {getContext().startForegroundService(new android.content.Intent(getContext(),JarvisService.class));}
+ catch(RuntimeException e){android.util.Log.w("JarvisSession","Unable to start microphone",e);}
+ }
+ }
  @Override public android.view.View onCreateContentView() {
  android.widget.LinearLayout layout=new android.widget.LinearLayout(getContext());
  layout.setOrientation(1);layout.setPadding(32,32,32,32);
