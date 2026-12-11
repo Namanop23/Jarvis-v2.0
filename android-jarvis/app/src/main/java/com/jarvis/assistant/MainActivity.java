@@ -23,6 +23,8 @@ public class MainActivity extends Activity {
 
     private TextToSpeech voice;
     private JarvisVoice neuralVoice;
+    private JarvisHearing hearing;
+    private boolean useWhisper;
     private SpeechRecognizer recognizer;
     private boolean listening = false;
     private int micRetries = 0;
@@ -45,6 +47,7 @@ public class MainActivity extends Activity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         neuralVoice = new JarvisVoice(this);
+        hearing = new JarvisHearing(this);
         getSharedPreferences("jarvis_live", MODE_PRIVATE)
             .edit().remove("search_key").apply();
 
@@ -90,6 +93,19 @@ layout.addView(status);
         layout.addView(importModel);
         layout.addView(activate);
         layout.addView(stop);
+        Switch hearingSwitch = new Switch(this);
+        hearingSwitch.setText("Offline Whisper (experimental)");
+        hearingSwitch.setTextColor(Color.WHITE);
+        hearingSwitch.setEnabled(hearing.available());
+        hearingSwitch.setOnCheckedChangeListener((button, checked) -> {
+            continuousMode = false;
+            listening = false;
+            if (recognizer != null) recognizer.cancel();
+            hearing.stop();
+            useWhisper = checked;
+            status.setText("Press Activate Jarvis to begin.");
+        });
+        layout.addView(hearingSwitch);
 
         Button sourcesButton = new Button(this);
         sourcesButton.setText("VIEW SOURCES");
@@ -193,6 +209,7 @@ layout.addView(status);
 
         stop.setOnClickListener(v -> {
             if (recognizer != null) recognizer.cancel();
+            hearing.stop();
             listening = false;
             continuousMode = false;
             if (reactor != null) reactor.setState("standby");
@@ -284,6 +301,27 @@ layout.addView(status);
         if (neuralVoice != null) neuralVoice.stop();
         if (voice != null) voice.stop();
 
+        if (useWhisper && hearing.available()) {
+            listening = true;
+            status.setText("LISTENING - WHISPER");
+            reactor.setState("listening");
+            hearing.start(text -> {
+                listening = false;
+                if (!continuousMode || isDestroyed()) return;
+                if (text.isEmpty()) {
+                    useWhisper = false;
+                    status.setText("Whisper unavailable or no speech; using Android recognition.");
+                    startListening();
+                    return;
+                }
+                ArrayList<String> results = new ArrayList<>();
+                results.add(text);
+                Intent data = new Intent();
+                data.putStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS, results);
+                onActivityResult(200, RESULT_OK, data);
+            });
+            return;
+        }
         try {
             if (recognizer == null) {
                 if (android.os.Build.VERSION.SDK_INT >= 31
@@ -738,6 +776,7 @@ layout.addView(status);
     @Override
     protected void onPause() {
         super.onPause();
+        if (hearing != null) hearing.stop();
         continuousMode = false;
         listening = false;
         responseId++;
@@ -749,6 +788,7 @@ layout.addView(status);
 
     @Override
     protected void onDestroy() {
+        if (hearing != null) hearing.shutdown();
         if (neuralVoice != null) neuralVoice.shutdown();
         if (recognizer != null) {
             recognizer.cancel();
