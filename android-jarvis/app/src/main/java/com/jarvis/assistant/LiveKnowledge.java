@@ -41,8 +41,8 @@ public class LiveKnowledge {
             (HttpURLConnection) new URL(address).openConnection();
 
         try {
-            c.setConnectTimeout(10000);
-            c.setReadTimeout(10000);
+            c.setConnectTimeout(4500);
+            c.setReadTimeout(4500);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("User-Agent", "JarvisAndroid/2.2");
 
@@ -78,6 +78,10 @@ public class LiveKnowledge {
             || q.contains("career assists")
             || q.contains("how many goals")
             || q.contains("how many assists")
+            || q.contains("temperature in")
+            || q.contains("playing for")
+            || q.contains("what team")
+            || q.contains("which club")
             || q.contains("plays for")
             || q.contains("play for")
             || q.contains("live score");
@@ -134,8 +138,8 @@ public class LiveKnowledge {
         HttpURLConnection c =
             (HttpURLConnection) new URL(address).openConnection();
 
-        c.setConnectTimeout(8000);
-        c.setReadTimeout(8000);
+        c.setConnectTimeout(4500);
+        c.setReadTimeout(4500);
         c.setRequestProperty("User-Agent", "JarvisAndroid/3.0");
 
         StringBuilder headlines = new StringBuilder();
@@ -261,7 +265,7 @@ public class LiveKnowledge {
                 + "News headlines are not proof of a claim. "
                 + "Do not present old information as current. "
                 + "If the answer is unclear, say so. "
-                + "Use two concise British English sentences."
+                + "Use at most two concise British English sentences. Never repeat the answer or add offers of help."
                 + "\nDate: " + date
                 + "\nQuestion: " + limit(q, 250)
                 + "\nWikipedia: " + limit(wiki, 1000)
