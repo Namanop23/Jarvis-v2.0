@@ -256,6 +256,18 @@ layout.addView(status);
     }
 
     private JarvisReactor reactor;
+    private Intent pendingAction;
+    private void approveAction(Intent action, String description) {
+        continuousMode = false;
+        new android.app.AlertDialog.Builder(this).setTitle("Confirm JARVIS action").setMessage(description)
+            .setNegativeButton("Cancel", null).setPositiveButton("Continue", (d,w) -> {
+                android.app.KeyguardManager km = getSystemService(android.app.KeyguardManager.class);
+                Intent auth = km.createConfirmDeviceCredentialIntent("JARVIS Guardian", description);
+                if (auth == null) { status.setText("Set a secure screen lock first."); return; }
+                pendingAction = action;
+                startActivityForResult(auth, 402);
+            }).show();
+    }
 
     private void setBusy(boolean value) {
         if (reactor != null)
@@ -464,6 +476,7 @@ layout.addView(status);
         int resultCode, Intent data) {
 
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 402) { if (resultCode == RESULT_OK && pendingAction != null) { try { startActivity(pendingAction); } catch (Exception e) { status.setText("Action unavailable"); } } pendingAction = null; return; }
         if (requestCode == 401) { status.setText(resultCode == RESULT_OK ? "Device credential verified" : "Verification cancelled"); return; }
 
         if (resultCode != RESULT_OK || data == null) {
@@ -536,6 +549,20 @@ layout.addView(status);
                 .replaceAll("[^a-z0-9 ]", "").trim();
 
             String controlReply = null;
+            java.util.regex.Matcher call = java.util.regex.Pattern.compile("(?i)^call\\s+([+0-9][0-9 ()-]{6,20})[.!?]*$").matcher(command);
+            if (call.matches()) {
+                String number = call.group(1).replaceAll("[ ()-]", "");
+                approveAction(new Intent(Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", number, null)), "Call " + number);
+                return;
+            }
+            java.util.regex.Matcher msg = java.util.regex.Pattern.compile("(?i)^text\\s+([+0-9][0-9 ()-]{6,20})\\s+(?:saying|that)\\s+(.+)$").matcher(command);
+            if (msg.matches()) {
+                String number = msg.group(1).replaceAll("[ ()-]", "");
+                Intent send = new Intent(Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", number, null));
+                send.putExtra("sms_body", msg.group(2));
+                approveAction(send, "Text " + number + ": " + msg.group(2));
+                return;
+            }
 
             android.content.SharedPreferences personalMemory =
                 getSharedPreferences("jarvis_personal_memory", MODE_PRIVATE);
