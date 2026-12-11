@@ -234,7 +234,7 @@ public class LiveKnowledge {
             Result latest;
 
             try {
-                latest = news(q);
+                latest = q.toLowerCase(Locale.ROOT).matches(".*\\b(latest|current|currently|today|news|recent|goals|assists|score|playing|plays|club|team)\\b.*") ? news(q) : new Result("", "");
             } catch (Exception e) {
                 latest = new Result("", "");
             }
