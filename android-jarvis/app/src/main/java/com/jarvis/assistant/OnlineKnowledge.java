@@ -14,16 +14,17 @@ public class OnlineKnowledge {
         HttpURLConnection connection = null;
 
         try {
-            String query = URLEncoder.encode(question, "UTF-8");
+            String subject = question.replaceFirst("(?i)^(who (is|was)|what (is|was)|tell me about|define)\\s+", "").replaceAll("[?.!]+$", "");
+            String query = URLEncoder.encode(subject, "UTF-8");
 
             URL url = new URL(
                 "https://en.wikipedia.org/w/api.php"
                 + "?action=query"
                 + "&generator=search"
                 + "&gsrsearch=" + query
-                + "&gsrlimit=1"
+                + "&gsrlimit=3&gsrnamespace=0"
                 + "&prop=extracts"
-                + "&exintro=1"
+                + "&exintro=1&exlimit=3&exchars=1200"
                 + "&explaintext=1"
                 + "&format=json"
             );
@@ -51,14 +52,16 @@ public class OnlineKnowledge {
                     .getJSONObject("query")
                     .getJSONObject("pages");
 
-                String key = pages.keys().next();
-
-                String extract = pages.getJSONObject(key)
-                    .optString("extract", "");
-
-                return extract.length() > 1200
-                    ? extract.substring(0, 1200)
-                    : extract;
+                java.util.ArrayList<JSONObject> ranked = new java.util.ArrayList<>();
+                java.util.Iterator<String> keys = pages.keys();
+                while (keys.hasNext()) ranked.add(pages.getJSONObject(keys.next()));
+                ranked.sort((a,b) -> Integer.compare(a.optInt("index", 999), b.optInt("index", 999)));
+                StringBuilder evidence = new StringBuilder();
+                for (JSONObject page : ranked) {
+                    String extract = page.optString("extract", "");
+                    if (!extract.isEmpty()) evidence.append(page.optString("title")).append(": ").append(extract).append("\n");
+                }
+                return evidence.toString();
             }
 
         } catch (Exception e) {
