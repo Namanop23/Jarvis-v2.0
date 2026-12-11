@@ -60,9 +60,9 @@ public class JarvisService extends Service {
  state(awake?"Listening for your command":"Waiting for Hey Jarvis");
  hearing.start(t->{if(!active)return;String q=t.trim();if(q.isEmpty()){awake=false;state("No speech recognized; retrying");main.postDelayed(()->listen(),1000);return;}
  if(!awake){
- java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^(?:(?:hey|hi|okay|ok)[ ,]+)?(?:jarvis|jar ves|jarvice|jarv is)\\b[ ,.!?]*").matcher(q);
- if(!m.find()){state("Speech detected; wake phrase not matched");main.postDelayed(()->listen(),1200);return;}
- awake=true;q=q.substring(m.end()).trim();if(q.isEmpty()){speak("At your service, sir.");return;}
+ java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)\\b(?:jar[\\s.\\-]*v[\\s.\\-]*(?:is|es|ice)|j[\\s.\\-]*a[\\s.\\-]*r[\\s.\\-]*v[\\s.\\-]*i[\\s.\\-]*s)\\b").matcher(q);
+ if(!m.find()){state("Wake phrase not matched; listening again");main.postDelayed(()->listen(),1200);return;}
+ awake=true;q=q.substring(m.end()).replaceFirst("^[\\s,.:!?-]+","").trim();if(q.isEmpty()){speak("At your service, sir.");return;}
  }
  handle(q);
  });
