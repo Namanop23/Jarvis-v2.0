@@ -21,7 +21,7 @@ final class JarvisHearing {
     JarvisHearing(Context context) { this.context = context.getApplicationContext(); }
     boolean available() {
         try {
-            for (String name : new String[]{"tiny.en-encoder.int8.onnx","tiny.en-decoder.int8.onnx","tiny.en-tokens.txt"}) {
+            for (String name : new String[]{"small.en-encoder.int8.onnx","small.en-decoder.int8.onnx","small.en-tokens.txt"}) {
                 try (java.io.InputStream in = context.getAssets().open("asr/"+name)) {}
             }
             return true;
@@ -36,13 +36,13 @@ final class JarvisHearing {
                 if (id != generation) return;
                 if (engine == null) {
                     OfflineWhisperModelConfig whisper = new OfflineWhisperModelConfig();
-                    whisper.setEncoder("asr/tiny.en-encoder.int8.onnx");
-                    whisper.setDecoder("asr/tiny.en-decoder.int8.onnx");
+                    whisper.setEncoder("asr/small.en-encoder.int8.onnx");
+                    whisper.setDecoder("asr/small.en-decoder.int8.onnx");
                     whisper.setLanguage("en");
                     whisper.setTask("transcribe");
                     OfflineModelConfig model = new OfflineModelConfig();
                     model.setWhisper(whisper);
-                    model.setTokens("asr/tiny.en-tokens.txt");
+                    model.setTokens("asr/small.en-tokens.txt");
                     model.setNumThreads(4);
                     model.setProvider("cpu");
                     OfflineRecognizerConfig config = new OfflineRecognizerConfig();
@@ -69,9 +69,9 @@ final class JarvisHearing {
                         samples[count++] = v;
                         energy += v * v;
                     }
-                    if (Math.sqrt(energy/n) > 0.012) { heard = true; quiet = 0; }
+                    if (Math.sqrt(energy/n) > 0.008) { heard = true; quiet = 0; }
                     else quiet += n;
-                    if ((heard && quiet >= 19200) || (!heard && count >= 80000)) break;
+                    if ((heard && quiet >= 24000) || (!heard && count >= 128000)) break;
                 }
                 mic.stop(); mic.release(); mic = null;
                 if (id == generation && heard && count > 3200) {
