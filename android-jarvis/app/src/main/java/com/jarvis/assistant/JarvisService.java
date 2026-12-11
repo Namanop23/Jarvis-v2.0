@@ -43,7 +43,7 @@ public class JarvisService extends Service {
  @Override public int onStartCommand(Intent i,int flags,int id){
  if(i==null || "STOP".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}
  if(active)return START_NOT_STICKY;
- startForeground(51,notification("Loading AI"));
+ if(android.os.Build.VERSION.SDK_INT >= 30) startForeground(51,notification("Loading AI"),android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE); else startForeground(51,notification("Loading AI"));
  active=true;
  if(!hearing.available()){state("Speech model missing");stopSelf();return START_NOT_STICKY;}
  worker.execute(()->{
@@ -58,10 +58,10 @@ public class JarvisService extends Service {
  if(!active||!ready)return;
  if(getSystemService(KeyguardManager.class).isDeviceLocked()) awake=false;
  state(awake?"Listening for your command":"Waiting for Hey Jarvis");
- hearing.start(t->{if(!active)return;String q=t.trim();if(q.isEmpty()){awake=false;main.postDelayed(()->listen(),500);return;}
+ hearing.start(t->{if(!active)return;String q=t.trim();if(q.isEmpty()){awake=false;state("No speech recognized; retrying");main.postDelayed(()->listen(),1000);return;}
  if(!awake){
- java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^(?:hey|hi|okay|ok)\\s+jarvis[ ,.!?]*").matcher(q);
- if(!m.find()){main.postDelayed(()->listen(),250);return;}
+ java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^(?:(?:hey|hi|okay|ok)[ ,]+)?(?:jarvis|jar ves|jarvice|jarv is)\\b[ ,.!?]*").matcher(q);
+ if(!m.find()){state("Speech detected; wake phrase not matched");main.postDelayed(()->listen(),1200);return;}
  awake=true;q=q.substring(m.end()).trim();if(q.isEmpty()){speak("At your service, sir.");return;}
  }
  handle(q);
