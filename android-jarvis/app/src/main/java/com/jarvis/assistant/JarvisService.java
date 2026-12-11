@@ -56,6 +56,7 @@ public class JarvisService extends Service {
  }
  private void listen(){
  if(!active||!ready)return;
+ if(getSystemService(KeyguardManager.class).isDeviceLocked()) awake=false;
  state(awake?"Listening for your command":"Waiting for Hey Jarvis");
  hearing.start(t->{if(!active)return;String q=t.trim();if(q.isEmpty()){awake=false;main.postDelayed(()->listen(),500);return;}
  if(!awake){
@@ -80,8 +81,13 @@ public class JarvisService extends Service {
  java.util.regex.Matcher timer=java.util.regex.Pattern.compile("(?i)^remind me in (\\d{1,3}) minutes? to (.+)").matcher(q);
  if(timer.matches()){int minutes=Integer.parseInt(timer.group(1));String task=timer.group(2);if(minutes<1||minutes>720){speak("Choose between one and seven hundred twenty minutes.");return;}
  main.postDelayed(()->{if(!active)return;PendingIntent open=PendingIntent.getActivity(this,3,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);getSystemService(NotificationManager.class).notify((int)(System.currentTimeMillis()%100000),new Notification.Builder(this,"jarvis_alerts").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Jarvis reminder").setContentText(task).setContentIntent(open).setAutoCancel(true).build());},minutes*60000L);speak("Reminder set for "+minutes+" minutes while Jarvis is running.");return;}
+ if(n.equals("call me") || n.equals("ring me")){
+ PendingIntent open=PendingIntent.getActivity(this,4,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
+ getSystemService(NotificationManager.class).notify(52,new Notification.Builder(this,"jarvis_alerts").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("Jarvis is calling").setContentText("Tap to open Jarvis").setContentIntent(open).setAutoCancel(true).build());
+ speak("Call style alert created.");return;
+ }
  if(n.matches("^(call|text|message|send|reply|open)\\b.*")){speak("That action requires your approval in the phone interface. Automatic cross app actions are not enabled.");return;}
- if(n.startsWith("remember that ")||n.contains("my saved memories")){speak("Please manage personal memories in the unlocked app.");return;}
+ if(n.startsWith("remember that ")||n.contains("my saved memories")||n.contains("my favourite")||n.contains("my favorite")){speak("Please manage personal memories in the unlocked app.");return;}
  state("Thinking");final int id=++generation;
  worker.execute(()->{String answer;
  try{if(LiveKnowledge.needsLive(q))answer=LiveKnowledge.search(this,ai,q).answer;else answer=ai.generate("Answer briefly. Previous conversation: "+history+"\\nQuestion: "+q);
