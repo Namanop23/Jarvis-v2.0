@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     private JarvisVoice neuralVoice;
     private SpeechRecognizer recognizer;
     private boolean listening = false;
+    private int micRetries = 0;
     private TextView status;
     private LocalAI ai;
     private Button activate;
@@ -186,6 +187,7 @@ layout.addView(status);
             }
 
             continuousMode = true;
+            micRetries = 0;
             startListening();
         });
 
@@ -312,6 +314,15 @@ layout.addView(status);
 
                         public void onError(int error) {
                             listening = false;
+                            if (continuousMode && micRetries++ < 3 &&
+                                (error == SpeechRecognizer.ERROR_NO_MATCH ||
+                                 error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ||
+                                 error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY)) {
+                                new android.os.Handler(getMainLooper()).postDelayed(() -> {
+                                    if (continuousMode && hasWindowFocus()) startListening();
+                                }, 700);
+                                return;
+                            }
                             continuousMode = false;
                             if (reactor != null) reactor.setState("standby");
                             status.setText("STANDBY - MIC ERROR " + error);
@@ -319,6 +330,8 @@ layout.addView(status);
 
                         public void onResults(Bundle b) {
                             listening = false;
+                            micRetries = 0;
+                            if (!continuousMode) return;
 
                             ArrayList<String> results =
                                 b.getStringArrayList(
@@ -338,7 +351,10 @@ layout.addView(status);
                             onActivityResult(200, RESULT_OK, data);
                         }
 
-                        public void onPartialResults(Bundle b) {}
+                        public void onPartialResults(Bundle b) {
+                            ArrayList<String> partial = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                            if (listening && partial != null && !partial.isEmpty()) status.setText(partial.get(0));
+                        }
                         public void onEvent(int type, Bundle b) {}
                     });
             }
@@ -352,6 +368,9 @@ layout.addView(status);
 
             intent.putExtra(
                 RecognizerIntent.EXTRA_LANGUAGE, "en-US");
+            intent.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+            intent.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            intent.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
 
             listening = true;
             status.setText("ACTIVATING MICROPHONE...");
@@ -432,7 +451,7 @@ layout.addView(status);
             if (results == null || results.isEmpty()) return;
 
 
-            String command = results.get(0).trim()
+            String command = results.get(0).replaceAll("(?i)\\b(leonel|lionel|lion el)\\s+(messi|messy|mesi)\\b", "Lionel Messi").trim()
                 .replaceFirst("(?i)^jarvis[ ,]+", "");
 
             lastSources = "";
