@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        stopService(new Intent(this, JarvisService.class));
         neuralVoice = new JarvisVoice(this);
         hearing = new JarvisHearing(this);
         getSharedPreferences("jarvis_live", MODE_PRIVATE)
@@ -93,6 +94,25 @@ layout.addView(status);
         layout.addView(importModel);
         layout.addView(activate);
         layout.addView(stop);
+        Button background = new Button(this);
+        background.setText("START BACKGROUND JARVIS");
+        layout.addView(background);
+        background.setOnClickListener(v -> {
+            if (busy || !modelReady) { status.setText("Wait for AI model to load."); return; }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 100); return;
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 101); return;
+            }
+            continuousMode = false;
+            hearing.stop();
+            if (recognizer != null) recognizer.cancel();
+            neuralVoice.stop();
+            voice.stop();
+            startForegroundService(new Intent(this, JarvisService.class));
+            finish();
+        });
         Switch hearingSwitch = new Switch(this);
         hearingSwitch.setText("Offline Whisper (experimental)");
         hearingSwitch.setTextColor(Color.WHITE);
